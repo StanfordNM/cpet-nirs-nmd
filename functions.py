@@ -31,12 +31,16 @@ DIAGNOSIS_COLORS = {'Control': '#808080',
                     'Non-structural': '#63b467',
                     'Structural': '#b47ede'}
 
+MET_ML_KG_MIN = 3.5  # 1 MET = 3.5 mL O2/kg/min
+
 PEAK_LABELS = {
         'VO2_peak_L':        'Peak VO₂ (L/min)',
         'VO2_peak_mLkgmin':  'Peak VO₂ (mL/kg/min)',
+        'VO2_peak_METs':     'Peak VO₂ (METs)',
         'pred_vo2_pct':      'Predicted Peak VO₂ (%)',
         'VE_VO2_peak':       'Peak VE/VO₂ (no unit)',
-        'VT2_VO2_AT':        'VO₂ at VT (mL/min/Kg)',
+        'VT2_VO2_AT':        'VO₂ at VT (mL/kg/min)',
+        'VT2_VO2_AT_METs':   'VO₂ at VT (METs)',
         'peak_RER':          'Peak RER (no unit)',
         'reached_max_RER':   'Peak RER ≥ 1.0 for ≥ 60s, n (%)',
         'peak_work_rate_watts': 'Peak Work Rate (W)',
@@ -50,46 +54,16 @@ PEAK_LABELS = {
         'delta_vo2_delta_wr': 'ΔVO₂/ΔWR (mL/min/W)',
     }
 
-PEAK_LABELS_LATEX = {
-        'VO2_peak_L':        r'Peak VO$_2$ (L/min)',
-        'VO2_peak_mLkgmin':  r'Peak VO$_2$ (mL/kg/min)',
-        'pred_vo2_pct':      r'Predicted Peak VO$_2$ (%)',
-        'VE_VO2_peak':       r'Peak VE/VO$_2$ (no unit)',
-        'VT2_VO2_AT':        r'VO$_2$ at VT (mL/min/Kg)',
-        'peak_RER':          'Peak RER (no unit)',
-        'reached_max_RER':   'Peak RER ≥ 1.0 for ≥ 60s, n (%)',
-        'peak_work_rate_watts': 'Peak Work Rate (W)',
-        'peak_perceived_effort': 'Peak Perceived Effort (Borg)',
-        'peak_HR':           'Peak Heart Rate (bpm)',
-        'pred_HR_pct':       'Predicted Heart Rate (%)',
-        'O2_pulse':          r'O$_2$ pulse (mL/bpm)',
-        'VE_VCO2_slope':     r'VE VCO$_2$ Slope (no unit)',
-        'VT1_VE_VCO2_slope': r'VT1 VE VCO$_2$ Slope (no unit)',
-        'VT2_VE_VCO2_slope': r'VT2 VE VCO$_2$ Slope (no unit)',
-        'delta_vo2_delta_wr': r'ΔVO$_2$/ΔWR (mL/min/W)',
-    }
-
 RECOVERY_LABELS = {
     'VO2_t1_2': 'T1/2 VO₂ (s)',
     'VE_t1_2': 'T1/2 VE (s)',
     'VCO2_t1_2': 'T1/2 VCO₂ (s)',
     'VO2/HR_t1_2': 'T1/2 O₂ pulse (s)',
     'HR_t1_2': 'T1/2 HR (s)',
-    'RQ_overshoot_pct': 'Overshoot RQ (%)',
+    'RER_overshoot_pct': 'Overshoot RER (%)',
     'VE/VO2_overshoot_pct': 'Overshoot VE/VO₂ (%)',
     'VE/VCO2_overshoot_pct': 'Overshoot VE/VCO₂ (%)',
     'PetO2_overshoot_pct': 'Overshoot PETO₂ (%)'}
-
-RECOVERY_LABELS_LATEX = {
-    'VO2_t1_2': r'$T_{1/2}$ VO$_2$ (s)',
-    'VE_t1_2': r'$T_{1/2}$ VE (s)',
-    'VCO2_t1_2': r'$T_{1/2}$ VCO$_2$ (s)',
-    'VO2/HR_t1_2': r'$T_{1/2}$ O$_2$ pulse (s)',
-    'HR_t1_2': r'$T_{1/2}$ HR (s)',
-    'RQ_overshoot_pct': 'Overshoot RQ (%)',
-    'VE/VO2_overshoot_pct': r'Overshoot VE/VO$_2$ (%)',
-    'VE/VCO2_overshoot_pct': r'Overshoot VE/VCO$_2$ (%)',
-    'PetO2_overshoot_pct': r'Overshoot PETO$_2$ (%)'}
 
 PHASE_ORDER = ('REST', 'WARMUP', 'EXERCISE', 'RECOVERY')
 WATT_COLS = [f'cpet_watts{i}' for i in range(1, 30)]
@@ -100,16 +74,6 @@ SLOPE_COLS = {'VT2_VO2_AT': 'VT1 VO2 (ml/kg/min)',
               'VE_VCO2_slope': 'Ve/VCO2 Slope',
               'VT1_VE_VCO2_slope': 'VT1 Ve/VCO2 Slope',
               'VT2_VE_VCO2_slope': 'VT2 Ve/VCO2 Slope'}
-
-PRO_LABELS = {'6MWT_distance_m': '6MWT   \nDistance (m)',
-              'walk_time_secs': '10MWT Walk (s)',
-              'run_time_secs': '10MWT Run (s)',
-              'tug_time_comfortable_s': 'TUG Time (s)',
-              'tug_time_max_s': 'TUG Max Time (s)',
-              'osts_time_to_stand_s': 'OSTS (s)',
-              'fsts_time_to_stand_s': 'FSTS (s)',
-              'naq_response': 'NAQ',
-              'vsa_response': 'VSAQ'}
 
 # --------------------------------
 
@@ -234,6 +198,11 @@ def get_perceived_effort(participant_id, keiser_watt_df):
 
 # ------------------------------------
 
+def load_cpet_csv(fp):
+    return pd.read_csv(fp).rename(columns={'RQ': 'RER'}).sort_values('t').reset_index(drop=True)
+
+# ------------------------------------
+
 def build_cpet_data(all_cpet_files, cpet_demographics, slope_df, keiser_watt_df):
     """
     Build a single cross-sectional dataframe with one row per participant (one CPET file each) containing all peak and recovery metrics
@@ -248,7 +217,7 @@ def build_cpet_data(all_cpet_files, cpet_demographics, slope_df, keiser_watt_df)
             continue
         demo_row = demo_by_id.loc[pid]
 
-        df = pd.read_csv(fp).sort_values('t').reset_index(drop=True)
+        df = load_cpet_csv(fp)
         peak_m = extract_peak_cpet_metrics(fp, demo_row['age_at_cpet'], demo_row['sex'], demo_row['weight'])
         if not peak_m:
             continue
@@ -270,6 +239,7 @@ def build_cpet_data(all_cpet_files, cpet_demographics, slope_df, keiser_watt_df)
         row = {'participant_id': pid, 'nmd_type': demo_row['nmd_type'], **peak_m, **rec_m}
         for out_col, slope_col in SLOPE_COLS.items():
             row[out_col] = slope_by_id.loc[pid, slope_col] if pid in slope_by_id.index else np.nan
+        row['VT2_VO2_AT_METs'] = row['VT2_VO2_AT'] / MET_ML_KG_MIN
         rows.append(row)
 
     data = pd.DataFrame(rows)
@@ -352,7 +322,7 @@ def compute_recovery_metrics(df, anchor_mode='exercise_end', min_sustain_sec=0):
     exercise_end_idx = _find_exercise_end_idx(df)
 
     t1_2_cols = ['VO2', 'VE', 'VCO2'] + (['VO2/HR'] if 'VO2/HR' in df.columns else []) + (['HR'] if 'HR' in df.columns else [])
-    overshoot_cols = ['RQ', 'VE/VO2', 'VE/VCO2', 'PetO2']
+    overshoot_cols = ['RER', 'VE/VO2', 'VE/VCO2', 'PetO2']
 
     metrics = {}
     for col in t1_2_cols:
@@ -386,7 +356,7 @@ def compute_recovery_metrics(df, anchor_mode='exercise_end', min_sustain_sec=0):
 # ------------------------------------
 
 def extract_peak_cpet_metrics(fp, age, sex, weight_kg):
-    df = pd.read_csv(fp).sort_values('t').reset_index(drop=True)
+    df = load_cpet_csv(fp)
     df = apply_30s_rolling_average(df)
     exercise = df[df['Phase'] == 'EXERCISE']
     if exercise.empty:
@@ -396,16 +366,16 @@ def extract_peak_cpet_metrics(fp, age, sex, weight_kg):
     gender_f = 1 if str(sex).lower() == 'female' else 0
     pred_vo2 = 79.9 - (0.39 * age) - (13.7 * gender_f) - (0.127 * weight_lbs)
     pred_hr = 220 - age
-    peak_rer = exercise['RQ'].max()
-    
-    did_sustain_max_rer = exercise[exercise['RQ'] >= 1.0]
+    peak_rer = exercise['RER'].max()
+
+    did_sustain_max_rer = exercise[exercise['RER'] >= 1.0]
     if not did_sustain_max_rer.empty:
         did_sustain_max_rer = did_sustain_max_rer.groupby((did_sustain_max_rer['t'].diff() > 1).cumsum()).filter(lambda x: len(x) >= 60)
         sustained_max_rer = True if not did_sustain_max_rer.empty else False
     else:
         sustained_max_rer = False
 
-    missing = [c for c in ['VO2', 'VO2/Kg', 'RQ', 'HR', 'VO2/HR'] if c not in exercise.columns]
+    missing = [c for c in ['VO2', 'VO2/Kg', 'RER', 'HR', 'VO2/HR'] if c not in exercise.columns]
     if missing:
         print(f"  {os.path.basename(fp)}: missing columns {missing}")
 
@@ -422,6 +392,7 @@ def extract_peak_cpet_metrics(fp, age, sex, weight_kg):
     return {
         'VO2_peak_L': peak_vo2_mL / 1000 if not np.isnan(peak_vo2_mL) else np.nan,
         'VO2_peak_mLkgmin': peak_vo2_mLkg,
+        'VO2_peak_METs': peak_vo2_mLkg / MET_ML_KG_MIN,
         'pred_vo2_pct': (peak_vo2_mLkg / pred_vo2 * 100) if pred_vo2 > 0 and not np.isnan(peak_vo2_mLkg) else np.nan,
         'VE_VO2_peak': peak('VE/VO2'),
         'peak_RER': peak_rer,
@@ -523,7 +494,7 @@ def graph_recovery_averages(all_cpet_files, cpet_demographics, metrics, ylabels=
         if diag not in groups:
             continue
 
-        df = pd.read_csv(fp).sort_values('t').reset_index(drop=True)
+        df = load_cpet_csv(fp)
         if 'VO2/HR' not in df.columns and 'HR' in df.columns:
             df = df.copy()
             df['VO2/HR'] = df['VO2'] / df['HR']
@@ -614,93 +585,6 @@ def check_recovery_normality(data):
             ax.set_xlabel('')
             ax.set_ylabel('Count' if col_j == 0 else '')
     plt.tight_layout()
-    plt.show()
-    
-# --------------------------------
-
-def plot_cpet_vs_pros(long_df, pt_pro_df, diagnosis, recovery_or_peak='recovery', fdr_correction=True, save_dir=None):
-    cpet_df = long_df[long_df['nmd_type'] == diagnosis]
-    pro_cols = [c for c in PRO_LABELS if c in pt_pro_df.columns]
-    merged = cpet_df.merge(pt_pro_df[['participant_id'] + pro_cols], on='participant_id', how='inner', validate='1:1')
-    print(f"{diagnosis}: {len(merged)}/{len(cpet_df)} participants with PRO data")
-
-    if recovery_or_peak not in ['recovery', 'peak']:
-        raise ValueError("recovery_or_peak must be either 'recovery' or 'peak'")
-    
-    if recovery_or_peak == 'recovery':
-        cpet_cols = [c for c in RECOVERY_LABELS.keys() if c in merged.columns and merged[c].notna().sum() >= 5]
-    else:
-        cpet_cols = [c for c in PEAK_LABELS.keys() if c in merged.columns and merged[c].notna().sum() >= 5]
-        if 'reached_max_RER' in cpet_cols:
-            idx = cpet_cols.index('reached_max_RER')
-            cpet_cols.pop(idx)
-    functional_cols = [c for c in PRO_LABELS if c in merged.columns and merged[c].notna().sum() >= 5]
-    cpet_labels = [RECOVERY_LABELS_LATEX[c] for c in cpet_cols] if recovery_or_peak == 'recovery' else [PEAK_LABELS_LATEX[c] for c in cpet_cols]
-    functional_labels = [PRO_LABELS[c] for c in functional_cols]
-
-    n_rec = len(cpet_cols)
-    n_func = len(functional_cols)
-    corr_matrix = np.full((n_rec, n_func), np.nan)
-    pval_matrix = np.full((n_rec, n_func), np.nan)
-    n_matrix = np.full((n_rec, n_func), np.nan)
-
-    for i, rc in enumerate(cpet_cols):
-        for j, fc in enumerate(functional_cols):
-            pair = merged[[rc, fc]].dropna()
-            if len(pair) >= 5:
-                corr, p = stats.spearmanr(pair[rc], pair[fc])
-                corr_matrix[i, j] = corr
-                pval_matrix[i, j] = p
-                n_matrix[i, j] = len(pair)
-
-    min_cols_per_row = 2  # minimum number of functional measures with n >= 5 per CPET variable
-    cols_with_sufficient_n = np.sum(n_matrix >= 5, axis=1)  # count columns with n >= 5 for each row
-    keep_rows = [i for i in range(len(cpet_cols)) if cols_with_sufficient_n[i] >= min_cols_per_row]
-
-    cpet_cols = [cpet_cols[i] for i in keep_rows]
-    cpet_labels = [cpet_labels[i] for i in keep_rows]
-    corr_matrix = corr_matrix[keep_rows, :]
-    pval_matrix = pval_matrix[keep_rows, :]
-    n_matrix = n_matrix[keep_rows, :]
-    n_rec = len(cpet_cols)
-
-    flat_ps = pval_matrix.flatten()
-    valid_mask = ~np.isnan(flat_ps)
-    adj_ps = np.full_like(flat_ps, np.nan)
-    if valid_mask.sum() > 0:
-        if fdr_correction:
-            adj_ps[valid_mask] = multipletests(flat_ps[valid_mask], method='fdr_bh')[1]
-        else:
-            adj_ps[valid_mask] = flat_ps[valid_mask]
-    adj_pval_matrix = adj_ps.reshape(n_rec, n_func)
-
-    def starify(p):
-        if np.isnan(p): return ''
-        if p < 0.001: return '(***)'
-        if p < 0.01: return '(**)'
-        if p < 0.05: return '(*)'
-        return ''
-
-    annot = np.empty((n_rec, n_func), dtype=object)
-    for i in range(n_rec):
-        for j in range(n_func):
-            p_text = starify(adj_pval_matrix[i, j])
-            if p_text == '':
-                annot[i, j] = '' if np.isnan(corr_matrix[i, j]) else f"{corr_matrix[i, j]:.2f}"
-            else: 
-                annot[i, j] = '' if np.isnan(corr_matrix[i, j]) else f"{corr_matrix[i, j]:.2f}\n{p_text}"
-
-    fig, ax = plt.subplots(figsize=(max(8, n_func * 1.2), max(6, n_rec * 1.0)))
-    sns.heatmap(corr_matrix, annot=annot, fmt='', annot_kws={'size': 12}, ax=ax, cmap="PRGn", vmin=-1, vmax=1, xticklabels=functional_labels, 
-                yticklabels=cpet_labels, cbar_kws={'label': "Spearman's ρ"}, square=True, linewidths=0.5, linecolor='white')
-    ax.set_title(diagnosis, fontsize=13)
-    ax.set_xticklabels(ax.get_xticklabels(), rotation=35, ha='right', fontsize=11)
-    ax.set_yticklabels(ax.get_yticklabels(), rotation=0, fontsize=11)
-    plt.tight_layout()
-
-    if save_dir:
-        os.makedirs(save_dir, exist_ok=True)
-        fig.savefig(os.path.join(save_dir, f'{recovery_or_peak}_vs_functional_{diagnosis}.eps'), format='eps', bbox_inches='tight')
     plt.show()
     
 # -------------------------------- #
