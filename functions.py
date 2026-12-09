@@ -11,59 +11,65 @@ from itertools import combinations
 import warnings
 
 plt.rcParams['font.family'] = 'Times New Roman'
+plt.rcParams['mathtext.fontset'] = 'custom'
+plt.rcParams['mathtext.rm'] = 'Times New Roman'
+plt.rcParams['mathtext.default'] = 'regular'   # subscripts aren't italicized and match the text font
 
 # --------------------------------
 
 NMD_MAPPING = {
-    'DMD': 'Structural',
-    'BMD': 'Structural',
-    'LGMD': 'Structural',
-    'FSHD': 'Structural',
-    'CM': 'Structural',
-    'GNE': 'Structural',
-    'DM': 'Non-structural',
-    'SMA': 'Non-structural',
-    'Pompe': 'Non-structural',
+    'DMD': 'NMD',
+    'BMD': 'NMD',
+    'LGMD': 'NMD',
+    'FSHD': 'NMD',
+    'CM': 'NMD',
+    'GNE': 'NMD',
+    'DM': 'NMD',
+    'SMA': 'NMD',
+    'Pompe': 'NMD',
     'Control': 'Control'
 }
 
-DIAGNOSIS_COLORS = {'Control': '#808080', 
-                    'Non-structural': '#63b467',
-                    'Structural': '#b47ede'}
+DIAGNOSIS_COLORS = {'Control': '#808080',
+                    #'NMD': '#F6871F'
+                    'NMD': "#ef9f1e"}
 
 MET_ML_KG_MIN = 3.5  # 1 MET = 3.5 mL O2/kg/min
 
 PEAK_LABELS = {
-        'VO2_peak_L':        'Peak VO₂ (L/min)',
-        'VO2_peak_mLkgmin':  'Peak VO₂ (mL/kg/min)',
-        'VO2_peak_METs':     'Peak VO₂ (METs)',
-        'pred_vo2_pct':      'Predicted Peak VO₂ (%)',
-        'VE_VO2_peak':       'Peak VE/VO₂ (no unit)',
-        'VT2_VO2_AT':        'VO₂ at VT (mL/kg/min)',
-        'VT2_VO2_AT_METs':   'VO₂ at VT (METs)',
-        'peak_RER':          'Peak RER (no unit)',
-        'reached_max_RER':   'Peak RER ≥ 1.0 for ≥ 60s, n (%)',
-        'peak_work_rate_watts': 'Peak Work Rate (W)',
-        'peak_perceived_effort': 'Peak Perceived Effort (Borg)',
-        'peak_HR':           'Peak Heart Rate (bpm)',
-        'pred_HR_pct':       'Predicted Heart Rate (%)',
-        'O2_pulse':          'O₂ pulse (mL/bpm)',
-        'VE_VCO2_slope':     'VE VCO₂ Slope (no unit)',
-        'VT1_VE_VCO2_slope': 'VT1 VE VCO₂ Slope (no unit)',
-        'VT2_VE_VCO2_slope': 'VT2 VE VCO₂ Slope (no unit)',
-        'delta_vo2_delta_wr': 'ΔVO₂/ΔWR (mL/min/W)',
-    }
+    'VO2_peak_L':            'Peak V̇O₂ (L/min)',
+    'VO2_peak_mLkgmin':      'Peak V̇O₂ (mL/kg/min)',
+    'VO2_peak_METs':         'Peak V̇O₂ (METs)',
+    'pred_vo2_pct':          'Predicted Peak V̇O₂ (%)',
+    'VE_VO2_peak':           'Peak V̇E/V̇O₂ (no unit)',
+    'VT2_VO2_AT':            'V̇O₂ at VT₂ (mL/kg/min)',
+    'VT2_VO2_AT_METs':       'V̇O₂ at VT₂ (METs)',
+    'peak_RER':              'Peak RER (no unit)',
+    'reached_max_RER':       'Peak RER ≥ 1.0 for ≥ 60s, n (%)',
+    'peak_work_rate_watts':  'Peak Work Rate (W)',
+    'peak_perceived_effort': 'Peak Perceived Effort (Borg)',
+    'baseline_HR':           'Baseline Heart Rate (bpm)',
+    'peak_HR':               'Peak Heart Rate (bpm)',
+    'pred_HR_pct':           'Predicted Heart Rate (%)',
+    'O2_pulse':              'O₂ pulse (mL/bpm)',
+    'VE_VCO2_slope':         'V̇E/V̇CO₂ Slope (no unit)',
+    'VT1_VE_VCO2_slope':     'VT₁ V̇E/V̇CO₂ Slope (no unit)',
+    'VT2_VE_VCO2_slope':     'VT₂ V̇E/V̇CO₂ Slope (no unit)',
+    'delta_vo2_delta_wr':    'ΔV̇O₂/ΔWR (mL/min/W)',
+}
 
 RECOVERY_LABELS = {
-    'VO2_t1_2': 'T1/2 VO₂ (s)',
-    'VE_t1_2': 'T1/2 VE (s)',
-    'VCO2_t1_2': 'T1/2 VCO₂ (s)',
-    'VO2/HR_t1_2': 'T1/2 O₂ pulse (s)',
-    'HR_t1_2': 'T1/2 HR (s)',
-    'RER_overshoot_pct': 'Overshoot RER (%)',
-    'VE/VO2_overshoot_pct': 'Overshoot VE/VO₂ (%)',
-    'VE/VCO2_overshoot_pct': 'Overshoot VE/VCO₂ (%)',
-    'PetO2_overshoot_pct': 'Overshoot PETO₂ (%)'}
+    'VO2_t1_2':              'T₁/₂ V̇O₂ (s)',
+    'VE_t1_2':               'T₁/₂ V̇E (s)',
+    'VCO2_t1_2':             'T₁/₂ V̇CO₂ (s)',
+    'VO2/HR_t1_2':           'T₁/₂ O₂ pulse (s)',
+    'HR_t1_2':               'T₁/₂ HR (s)',
+    'RER_overshoot_pct':     'Overshoot RER (%)',
+    'VE/VO2_overshoot_pct':  'Overshoot V̇E/V̇O₂ (%)',
+    'VE/VCO2_overshoot_pct': 'Overshoot V̇E/V̇CO₂ (%)',
+    'PetO2_overshoot_pct':   'Overshoot PETO₂ (%)',
+}
+
 
 PHASE_ORDER = ('REST', 'WARMUP', 'EXERCISE', 'RECOVERY')
 WATT_COLS = [f'cpet_watts{i}' for i in range(1, 30)]
@@ -227,11 +233,13 @@ def build_cpet_data(all_cpet_files, cpet_demographics, slope_df, keiser_watt_df)
         baseline_wr, peak_wr = get_work_rate(fp, df, pid, keiser_watt_df)
         _, peak_perceived_effort = get_perceived_effort(pid, keiser_watt_df)
         baseline_vo2 = _get_baseline_val(df, 'VO2')
+        baseline_hr = get_pre_exercise_rest_val(df, 'HR')
         peak_vo2_mL = peak_m.get('VO2_peak_L') * 1000
         delta_vo2_delta_wr = (peak_vo2_mL - baseline_vo2) / (peak_wr - baseline_wr)
         peak_m = {**peak_m,
                   'peak_work_rate_watts': peak_wr,
                   'baseline_work_rate_watts': baseline_wr,
+                  'baseline_HR': baseline_hr,
                   'delta_vo2_delta_wr': delta_vo2_delta_wr,
                   'peak_perceived_effort': peak_perceived_effort}
         ## --
@@ -281,6 +289,12 @@ def _get_baseline_val(df, col):
     rest = df[df['Phase'] == "REST"]
     val = rest[col].median()
     return val
+
+def get_pre_exercise_rest_val(df, col):
+    """Median of col where Phase == REST and t < 0 (excludes any REST-labelled rows after exercise); NaN if col is missing"""
+    if col not in df.columns:
+        return np.nan
+    return df.loc[(df['Phase'] == 'REST') & (df['t'] < 0), col].median()
 
 def _find_sustained_crossing(sub_df, col, half_val, min_sustain_sec):
     """
@@ -405,7 +419,7 @@ def extract_peak_cpet_metrics(fp, age, sex, weight_kg):
 # ------------------------------------
 
 def make_peak_cpet_table(data, fdr_correction=True):
-    groups = ['Control', 'Structural', 'Non-structural']
+    groups = ['Control', 'NMD']
     group_data = {g: data[data['nmd_type'] == g] for g in groups}
 
     print("Peak RER >= 1.0:")
@@ -417,11 +431,8 @@ def make_peak_cpet_table(data, fdr_correction=True):
 
     continuous_metrics = [c for c in PEAK_LABELS if c != 'reached_max_RER']
 
-    pairs = [('Control', 'Structural'), ('Control', 'Non-structural'), ('Structural', 'Non-structural')]
-    col_order = (
-        [f"{g} (N={len(group_data[g])})" for g in groups]
-        + ['Control vs. Structural', 'Control vs. Non-structural', 'Structural vs. Non-structural']
-    )
+    pairs = [('Control', 'NMD')]
+    col_order = [f"{g} (N={len(group_data[g])})" for g in groups] + ['Control vs. NMD']
     adjusted_pvals = compute_pairwise_group_stats(group_data, continuous_metrics, pairs, fdr_correction=fdr_correction)
     results = []
     for col, label in PEAK_LABELS.items():
@@ -455,11 +466,11 @@ def make_peak_cpet_table(data, fdr_correction=True):
 # --------------------------------
 
 def make_recovery_table(data, fdr_correction=True):
-    groups = ['Control', 'Structural', 'Non-structural']
+    groups = ['Control', 'NMD']
     group_data = {g: data[data['nmd_type'] == g] for g in groups}
 
-    pairs = [('Control', 'Structural'), ('Control', 'Non-structural'), ('Structural', 'Non-structural')]
-    col_order = [f"{g} (N={len(group_data[g])})" for g in groups] + ['Control vs. Structural', 'Control vs. Non-structural', 'Structural vs. Non-structural']
+    pairs = [('Control', 'NMD')]
+    col_order = [f"{g} (N={len(group_data[g])})" for g in groups] + ['Control vs. NMD']
     adjusted_pvals = compute_pairwise_group_stats(group_data, RECOVERY_LABELS.keys(), pairs, fdr_correction=fdr_correction)
 
     results = []
@@ -562,8 +573,7 @@ def graph_recovery_averages(all_cpet_files, cpet_demographics, metrics, ylabels=
 # --------------------------------
 
 def check_recovery_normality(data):
-    groups = ['Control', 'Structural', 'Non-structural']
-    group_colors = {'Control': '#4878CF', 'Structural': '#6ACC65', 'Non-structural': '#D65F5F'}
+    groups = ['Control', 'NMD']
     n_metrics, n_groups = len(RECOVERY_LABELS), len(groups)
     fig, axes = plt.subplots(n_metrics, n_groups, figsize=(3.5 * n_groups, 2.25 * n_metrics))
     for row_i, (col, label) in enumerate(RECOVERY_LABELS.items()):
@@ -578,7 +588,7 @@ def check_recovery_normality(data):
                 ax.axis('off')
                 continue
             _, shapiro_p = stats.shapiro(vals)
-            sns.histplot(vals, kde=True, ax=ax, color=group_colors[grp], alpha=0.6, edgecolor='white')
+            sns.histplot(vals, kde=True, ax=ax, color=DIAGNOSIS_COLORS[grp], alpha=0.6, edgecolor='white')
             pstr = '<0.001' if shapiro_p < 0.001 else f'{shapiro_p:.3f}'
             normal_str = 'NORMAL' if shapiro_p >= 0.05 else 'NON-NORMAL'
             ax.set_title(f'{grp}  |  {label}  |  n={n}\nShapiro p={pstr}, {normal_str}', fontsize=9)
@@ -602,7 +612,7 @@ def build_optode_selection_supp_table(df):
         k = len(optode_cols)
         return pd.Series(np.where(flags.any(axis=1), k - np.argmax(flags[:, ::-1], axis=1), 0), index=df.index)
     
-    GROUPS = ['Control', 'Structural', 'Non-structural']
+    GROUPS = ['Control', 'NMD']
     MUSCLES = {
         'Quadriceps': dict(optode_cols=OPTODE_COLS['quad'], caliper='quadriceps_caliper'),
         'Hamstrings': dict(optode_cols=OPTODE_COLS['ham'], caliper='hamstrings_caliper'),
@@ -768,7 +778,7 @@ def create_nirs_combined_table(long_df):
                     'dHHb_peak': 'ΔHHb_peak (μM)',
                     'tsi_recoveryslope': 'TSI_recoveryslope (%/s)'}
 
-    dxs = [d for d in ('Control', 'Structural', 'Non-structural') if d in long_df['diagnosis'].unique()]
+    dxs = [d for d in ('Control', 'NMD') if d in long_df['diagnosis'].unique()]
     n_per_dx = long_df.groupby('diagnosis')['participant_id'].nunique()
     pairs = list(combinations(dxs, 2))
 
@@ -853,7 +863,7 @@ def _warp_to_display_t(df, band_starts, band_ends, phase_col='Phase', t_col='t')
 def _set_tbt_phase_xticks(ax, band_starts, band_ends):
     mids = {p: (band_starts[p] + band_ends[p]) / 2 for p in PHASE_ORDER}
     ax.set_xticks([mids[p] for p in PHASE_ORDER])
-    ax.set_xticklabels(['Rest', 'Warmup', 'Exercise', 'Recovery'], fontsize=10)
+    ax.set_xticklabels(['Rest', 'Warmup', 'Exercise', 'Recovery'], fontsize=11)
 
     ax.axvspan(band_starts['REST'], band_ends['REST'], color='gray', alpha=0.08, zorder=0)
     ax.axvspan(band_starts['WARMUP'], band_ends['WARMUP'], color='cornflowerblue', alpha=0.1, zorder=0)
@@ -934,19 +944,21 @@ def plot_TBT_trajectories_qc(all_NIRS_dfs, optodes_qc_df, muscles=('quad', 'ham'
             label_fn = (lambda dx, n: f'{dx} (n={n})') if row_i == 0 else (lambda dx, n: dx)
             _plot_mean_sem(ax, resampled, common_t, min_n=min_n, label_fn=label_fn)
             _set_tbt_phase_xticks(ax, band_starts, band_ends)
+            ax.tick_params(axis='y', labelsize=11)
 
             if row_i == 0:
-                ax.set_title({'quad': 'Quadriceps', 'ham': 'Hamstrings', 'bi': 'Biceps'}.get(muscle, muscle), fontweight='bold', fontsize=18)
+                ax.set_title({'quad': 'Quadriceps', 'ham': 'Hamstrings', 'bi': 'Biceps'}.get(muscle, muscle), fontweight='bold', fontsize=19)
             if row_i == len(metrics) - 1:
-                ax.set_xlabel('Phase', fontsize=16)
+                ax.set_xlabel('Phase', fontsize=17)
             if metric == 'TSI%':
-                ax.set_ylabel('TSI%', fontsize=16)
+                ax.set_ylabel('TSI%', fontsize=17)
             else:
-                ax.set_ylabel(f'{metric} (ΔµM)', fontsize=16)
+                display = {'O2Hb': r'O$_2$Hb', 'HHb': 'HHb'}[metric]
+                ax.set_ylabel(f'{display} (ΔµM)', fontsize=17)
                 ax.axhline(0, color='lightgray', lw=1.5, ls='--', zorder=0)
 
     for col in range(len(muscles)):
-        axes[0, col].legend(fontsize=10, loc='upper left')
+        axes[0, col].legend(fontsize=13, loc='upper left')
     fig.tight_layout()
     plt.close(fig)
     return fig
